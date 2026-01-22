@@ -1,0 +1,432 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Historia de la Comunicación</title>
+    <style>
+        :root {
+            --primary-color: #3498db; /* Azul vibrante */
+            --secondary-color: #2c3e50; /* Azul oscuro para texto y línea */
+            --bg-light: #f4f7f6; /* Fondo claro para el header */
+            --bg-dark: #ecf0f1; /* Fondo principal de la línea de tiempo */
+            --text-dark: #333; /* Texto oscuro en tarjetas */
+            --text-light: #fff; /* Texto claro en header */
+            --card-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-dark);
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+            overflow-x: hidden; /* Evitar scroll horizontal */
+        }
+
+        header {
+            text-align: center;
+            padding: 50px 0;
+            background: linear-gradient(180deg, var(--secondary-color) 0%, #3b5066 100%);
+            color: var(--text-light);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            position: relative;
+            z-index: 10;
+        }
+
+        header h1 {
+            font-size: 2.8em;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        /* Contenedor de la línea de tiempo */
+        .timeline {
+            position: relative;
+            max-width: 1200px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+
+        /* La línea central */
+        .timeline::after {
+            content: '';
+            position: absolute;
+            width: 6px;
+            background-color: var(--primary-color);
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            margin-left: -3px;
+            border-radius: 10px;
+        }
+
+        /* Contenedores de hitos */
+        .container {
+            padding: 10px 40px;
+            position: relative;
+            background-color: inherit;
+            width: 45%; /* Ligeramente más estrecho para el diseño */
+            box-sizing: border-box;
+            opacity: 0;
+            transform: translateY(50px);
+            transition: all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94); /* Animación de entrada más suave */
+        }
+
+        /* Clase para activar la animación */
+        .container.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .left { left: 0; text-align: right; }
+        .right { left: 50%; text-align: left; }
+
+        /* Círculos indicadores y efecto de pulso */
+        .container::after {
+            content: '';
+            position: absolute;
+            width: 25px;
+            height: 25px;
+            right: -17px;
+            background-color: white;
+            border: 4px solid var(--primary-color);
+            top: 15px;
+            border-radius: 50%;
+            z-index: 10; /* Para que esté sobre el pulso */
+        }
+
+        .right::after { left: -17px; }
+
+        /* Efecto de pulso de señal */
+        .signal-pulse {
+            position: absolute;
+            width: 25px;
+            height: 25px;
+            right: -17px;
+            top: 15px;
+            border-radius: 50%;
+            background-color: var(--primary-color);
+            box-shadow: 0 0 0 0 rgba(52, 152, 219, 0.7);
+            animation: pulse 2s infinite cubic-bezier(0.4, 0, 0.6, 1);
+            z-index: 5; /* Detrás del círculo central */
+        }
+        .right .signal-pulse { left: -17px; }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(2.5); opacity: 0; }
+        }
+
+        /* Globos de texto */
+        .content {
+            padding: 20px;
+            background-color: white;
+            position: relative;
+            border-radius: 8px;
+            box-shadow: var(--card-shadow);
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            text-align: center;
+            animation: float 4s ease-in-out infinite; /* Animación de flotación */
+            min-height: 200px; /* Altura mínima para mantener consistencia */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .content:hover {
+            transform: scale(1.03);
+            box-shadow: 0 8px 25px rgba(52, 152, 219, 0.4); /* Sombra al pasar el ratón */
+        }
+
+        .content h2 {
+            margin-top: 0;
+            color: var(--secondary-color);
+            margin-bottom: 5px;
+            font-size: 1.6em;
+        }
+
+        .content p {
+            font-size: 1em;
+            color: #555;
+            margin-bottom: 10px;
+        }
+
+        .content img {
+            max-width: 90%;
+            height: 220px; /* Altura fija para las imágenes */
+            object-fit: contain; /* Para que las imágenes se ajusten sin cortarse */
+            border-radius: 5px;
+            margin-bottom: 15px;
+            background-color: #f9f9f9; /* Fondo claro para las imágenes */
+            padding: 5px;
+        }
+
+        /* ------------------ MODAL (POP-UP) ------------------ */
+        .modal {
+            display: none; /* Oculto por defecto */
+            position: fixed; /* Posición fija para cubrir toda la pantalla */
+            z-index: 1000; /* Por encima de todo */
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.8); /* Fondo oscuro semitransparente */
+            justify-content: center; /* Centrar contenido del modal */
+            align-items: center; /* Centrar contenido del modal */
+            backdrop-filter: blur(5px); /* Efecto de desenfoque */
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: auto;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 600px;
+            width: 90%;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+            position: relative;
+            animation: fadeIn 0.4s ease-out; /* Animación de aparición */
+            max-height: 90vh; /* Altura máxima del contenido */
+            overflow-y: auto; /* Scroll dentro del pop-up si es necesario */
+            text-align: center;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .modal-content h3 {
+            color: var(--secondary-color);
+            margin-top: 0;
+            font-size: 2em;
+            margin-bottom: 20px;
+        }
+
+        #modal-description-text {
+            font-size: 1.1em;
+            color: #555;
+            text-align: justify;
+            border-right: 2px solid var(--primary-color); /* Cursor de escritura */
+            white-space: pre-wrap; /* Mantiene saltos de línea y espacios */
+            overflow: hidden; /* Oculta el texto hasta que se escribe */
+            padding-right: 5px; /* Espacio para el cursor */
+            min-height: 120px; /* Altura mínima para el texto */
+            display: inline-block; /* Necesario para border-right y overflow */
+        }
+
+        .close-button {
+            color: #aaa;
+            float: right;
+            font-size: 35px;
+            font-weight: bold;
+            position: absolute;
+            top: 10px;
+            right: 20px;
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+
+        .close-button:hover,
+        .close-button:focus {
+            color: var(--primary-color);
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .modal-button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            margin-top: 20px;
+            transition: background-color 0.3s ease;
+        }
+        .modal-button:hover {
+            background-color: #2980b9;
+        }
+
+        /* Responsivo (Celulares) */
+        @media screen and (max-width: 768px) {
+            .timeline::after { left: 31px; }
+            .container { width: 100%; padding-left: 70px; padding-right: 25px; }
+            .container::after, .signal-pulse { left: 15px; }
+            .right { left: 0%; text-align: left; }
+            .content { min-height: 180px; }
+            header h1 { font-size: 2.2em; }
+            header p { font-size: 1em; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Evolución de la Comunicación</h1>
+    <p>Haz clic en cada hito para recibir la transmisión de datos</p>
+    <p>Desarrollado por: Daniel Chacón O. y Rafael Guedez.</p>
+</header>
+
+<div class="timeline">
+    <div class="container left"
+         data-title="Pinturas Rupestres"
+         data-text="Iniciando transmisión desde la prehistoria... Mensaje recibido: Los primeros humanos dejaron su huella en las cuevas, comunicando historias y conocimientos visualmente. El arte fue su lenguaje.">
+        <div class="signal-pulse"></div>
+        <div class="content">
+            <img src="https://img.freepik.com/foto-gratis/pinturas-arqueologicas-cuevas_23-2151786685.jpg?semt=ais_hybrid&w=740&q=80" alt="Pinturas Rupestres">
+            <h2>30,000 a.C.</h2>
+            <p><strong>Arte Rupestre:</strong> El primer mensaje visual.</p>
+        </div>
+    </div>
+
+    <div class="container right"
+         data-title="Primeras Escrituras"
+         data-text="Decodificando escritura antigua... Mensaje recibido: La invención de la escritura cuneiforme marcó un hito crucial. Las palabras ahora podían ser grabadas y preservadas, sentando las bases de la civilización y el registro histórico.">
+        <div class="signal-pulse"></div>
+        <div class="content">
+            <img src="https://www.mj2artesanos.es/blog/wp-content/uploads/2014/01/cerca-Large.jpg" alt="Escritura Cuneiforme">
+            <h2>3,500 a.C.</h2>
+            <p><strong>Cuneiforme:</strong> El lenguaje escrito nace.</p>
+        </div>
+    </div>
+
+    <div class="container left"
+         data-title="La Imprenta de Gutenberg"
+         data-text="Imprimiendo información masiva... Mensaje recibido: La imprenta de Gutenberg democratizó el conocimiento. Libros y noticias se difundieron como nunca antes, revolucionando la educación y el pensamiento.">
+        <div class="signal-pulse"></div>
+        <div class="content">
+            <img src="https://dpplus.es/wp-content/uploads/2017/04/historia-de-la-imprenta.jpg" alt="Imprenta">
+            <h2>1440</h2>
+            <p><strong>Gutenberg:</strong> La difusión del saber.</p>
+        </div>
+    </div>
+
+    <div class="container right"
+         data-title="El Telégrafo"
+         data-text="Conexión establecida... Mensaje Morse: Puntos y rayas cruzan continentes. El telégrafo hizo posible la comunicación instantánea a grandes distancias, uniendo naciones y acelerando el comercio.">
+        <div class="signal-pulse"></div>
+        <div class="content">
+            <img src="https://image.slidesharecdn.com/eltelgrafo-111005204853-phpapp02/75/El-telegrafo-2-2048.jpg" alt="Telegrafo">
+            <h2>1837</h2>
+            <p><strong>Código Morse:</strong> Mensajes a la velocidad de la luz.</p>
+        </div>
+    </div>
+
+    <div class="container left"
+         data-title="ARPANET (Precursora de Internet)"
+         data-text="Cargando red ARPANET... Mensaje recibido: El nacimiento de ARPANET sentó las bases de la interconexión global. Un proyecto militar y académico que evolucionaría hasta convertirse en Internet, la mayor red de comunicación de la historia.">
+        <div class="signal-pulse"></div>
+        <div class="content">
+            <img src="https://posicionweb.es/wp-content/uploads/2022/01/1bx-1024x820.jpeg" alt="ARPANET">
+            <h2>1969</h2>
+            <p><strong>ARPANET:</strong> La chispa de Internet.</p>
+        </div>
+    </div>
+
+    <div class="container right"
+         data-title="Inteligencia Artificial Generativa"
+         data-text="Analizando futuro de la comunicación... Mensaje recibido: La IA generativa está redefiniendo cómo interactuamos con la información. Creación de contenido, conversación natural y personalización son solo el comienzo de una nueva era.">
+        <div class="signal-pulse"></div>
+        <div class="content">
+            <img src="https://www.initiumsoft.com/blog_initium/wp-content/uploads/2024/08/ia-generativa.webp" alt="IA Generativa">
+            <h2>Actualidad</h2>
+            <p><strong>IA Generativa:</strong> El futuro del diálogo.</p>
+        </div>
+    </div>
+</div>
+
+<div id="timelineModal" class="modal">
+    <div class="modal-content">
+        <span class="close-button" onclick="closeModal()">&times;</span>
+        <h3 id="modalTitle"></h3>
+        <p id="modal-description-text"></p>
+        <button class="modal-button" onclick="closeModal()">Entendido</button>
+    </div>
+</div>
+
+<script>
+    // --- Animación al hacer scroll para que los elementos aparezcan ---
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('show');
+            } else {
+                // Opcional: para que desaparezcan al salir de la vista
+                // entry.target.classList.remove('show');
+            }
+        });
+    }, { threshold: 0.2 }); // Se activa cuando el 20% del elemento es visible
+
+    document.querySelectorAll('.container').forEach(c => observer.observe(c));
+
+    // --- Lógica del Pop-up (Modal) con efecto de escritura ---
+    const modal = document.getElementById('timelineModal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalDescriptionText = document.getElementById('modal-description-text');
+    let currentFullText = '';
+    let charIndex = 0;
+    let typingSpeed = 30; // ms por caracter
+
+    function typeWriterEffect() {
+        if (charIndex < currentFullText.length) {
+            modalDescriptionText.textContent += currentFullText.charAt(charIndex);
+            charIndex++;
+            setTimeout(typeWriterEffect, typingSpeed);
+        }
+    }
+
+    function openModal(title, text) {
+        modalTitle.textContent = title;
+        modalDescriptionText.textContent = ''; // Limpiar antes de escribir
+        currentFullText = text;
+        charIndex = 0; // Reiniciar índice
+        modal.style.display = 'flex';
+        document.body.style.overflow = 'hidden'; // Evitar scroll del fondo
+        typeWriterEffect(); // Iniciar el efecto de escritura
+    }
+
+    function closeModal() {
+        modal.style.display = 'none';
+        document.body.style.overflow = ''; // Restaurar scroll del fondo
+    }
+
+    // Asignar el evento click a cada contenedor
+    document.querySelectorAll('.container').forEach(container => {
+        container.addEventListener('click', function() {
+            openModal(this.dataset.title, this.dataset.text);
+        });
+    });
+
+    // Cerrar modal al hacer clic fuera del contenido del modal
+    window.addEventListener('click', function(event) {
+        if (event.target === modal) {
+            closeModal();
+        }
+    });
+
+    // Cerrar modal con la tecla ESC
+    document.addEventListener('keydown', function(event) {
+        if (event.key === "Escape") {
+            closeModal();
+        }
+    });
+</script>
+
+</body>
+</html>
